@@ -21,52 +21,49 @@ type LocationMessage struct {
 
 // HandleLocationMessage handles the incoming MQTT message payload
 func HandleLocationMessage(payload []byte) {
+	log.Printf("🚀 [MQTT] Received raw message: %s", string(payload))
+
 	var loc LocationMessage
 	if err := json.Unmarshal(payload, &loc); err != nil {
-		log.Printf("Failed to parse location message: %v", err)
+		log.Printf("❌ Failed to parse location message: %v", err)
 		return
 	}
 
-	// Get vehicle by name
+	// Check if vehicle exists
 	var vehicle models.Vehicle
 	if err := config.DB.Where("name = ?", loc.VehicleID).First(&vehicle).Error; err != nil {
-		log.Printf("Vehicle not found: %v", err)
 		return
 	}
-
-	// Save location
+	// Save location to database
 	location := models.VehicleLocation{
-		VehicleID: vehicle.ID,
+		VehicleID: uint64(vehicle.ID),
 		Latitude:  loc.Latitude,
 		Longitude: loc.Longitude,
 		Timestamp: time.Unix(loc.Timestamp, 0),
 	}
-
 	if err := config.DB.Create(&location).Error; err != nil {
-		log.Printf("Failed to save location: %v", err)
+		log.Printf("❌ Failed to save location: %v", err)
 		return
 	}
+	log.Printf("✅ Saved location for vehicle ID %d", loc.VehicleID)
 
-	// Check geofence
+	// Check geofences
 	var geofences []models.Geofence
 	if err := config.DB.Find(&geofences).Error; err != nil {
-		log.Printf("Failed to get geofences: %v", err)
+		log.Printf("❌ Failed to fetch geofences: %v", err)
 		return
 	}
 
 	for _, geofence := range geofences {
 		if isInsideGeofence(loc.Latitude, loc.Longitude, geofence) {
-			log.Printf("Vehicle %s entered geofence %s", loc.VehicleID, geofence.Name)
-			publishGeofenceEvent(loc, geofence)
+			publishGeofenceEvent(loc.VehicleID, loc, geofence)
 		}
 	}
 }
 
-// isInsideGeofence calculates if location is within geofence radius using Haversine formula
 func isInsideGeofence(lat, lon float64, g models.Geofence) bool {
-	const earthRadius = 6371000 // in meters
+	const earthRadius = 6371000 // meters
 
-	// Convert degrees to radians
 	lat1 := lat * math.Pi / 180
 	lon1 := lon * math.Pi / 180
 	lat2 := g.Latitude * math.Pi / 180
@@ -80,11 +77,12 @@ func isInsideGeofence(lat, lon float64, g models.Geofence) bool {
 	c := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
 	distance := earthRadius * c
 
+	log.Printf("📏 Distance to geofence %s: %.2fm (radius: %.2fm)", g.Name, distance, g.Radius)
+
 	return distance <= g.Radius
 }
 
-// publishGeofenceEvent sends a geofence entry event to RabbitMQ
-func publishGeofenceEvent(loc LocationMessage, g models.Geofence) {
+func publishGeofenceEvent(vehicleID string, loc LocationMessage, g models.Geofence) {
 	rmqURL := os.Getenv("RABBITMQ_URL")
 	if rmqURL == "" {
 		rmqURL = "amqp://guest:guest@localhost:5672/"
@@ -92,7 +90,7 @@ func publishGeofenceEvent(loc LocationMessage, g models.Geofence) {
 
 	rmq, err := rabbitmq.NewClient(rmqURL)
 	if err != nil {
-		log.Printf("Failed to connect to RabbitMQ: %v", err)
+		log.Printf("❌ Failed to connect to RabbitMQ: %v", err)
 		return
 	}
 	defer rmq.Close()
@@ -111,6 +109,8 @@ func publishGeofenceEvent(loc LocationMessage, g models.Geofence) {
 	}
 
 	if err := rmq.PublishGeofenceEvent(event); err != nil {
-		log.Printf("Failed to publish geofence event: %v", err)
+		log.Printf("❌ Failed to publish geofence event: %v", err)
+	} else {
+		log.Printf("📨 Published geofence event to RabbitMQ: %+v", event)
 	}
 }

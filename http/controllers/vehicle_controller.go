@@ -72,16 +72,10 @@ func (c *VehicleController) CreateVehicle(ctx *fiber.Ctx) error {
 
 // GetVehicle returns a specific vehicle
 func (c *VehicleController) GetVehicle(ctx *fiber.Ctx) error {
-	id := ctx.Params("id")
-	vehicleID, err := strconv.ParseUint(id, 10, 32)
-	if err != nil {
-		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"message": "Invalid vehicle ID",
-		})
-	}
+	vehicleID := ctx.Params("id")
 
 	var vehicle models.Vehicle
-	result := config.DB.First(&vehicle, vehicleID)
+	result := config.DB.Where("name = ?", vehicleID).Order("id desc").Find(&vehicle)
 	if result.Error != nil {
 		return ctx.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"message": "Vehicle not found",

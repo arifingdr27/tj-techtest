@@ -221,7 +221,7 @@ func (c *Client) ConsumeLocationUpdates(ctx context.Context) {
 
 				// Save location to database
 				location := models.VehicleLocation{
-					VehicleID: uint(vehicleID),
+					VehicleID: vehicleID,
 					Latitude:  locMsg.Latitude,
 					Longitude: locMsg.Longitude,
 					Timestamp: time.Unix(locMsg.Timestamp, 0),

@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
 	"tj-backend-test/config"
+	"tj-backend-test/pkg/mqtt"
 	"tj-backend-test/pkg/rabbitmq"
 	"tj-backend-test/routes"
 
@@ -17,13 +19,22 @@ import (
 )
 
 func main() {
-	// Load .env file
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found or error loading: %v", err)
 	}
 
-	// Initialize Database
 	config.ConnectDB()
+	log.Println("Connected Successfully to Database")
+
+	mqttClient, err := mqtt.NewClient("tcp://localhost:1883", "fleet_backend")
+	if err != nil {
+		log.Fatalf("MQTT connection failed: %v", err)
+	}
+	defer mqttClient.Close()
+
+	if err := mqttClient.SubscribeToLocations(); err != nil {
+		log.Fatalf("MQTT subscription failed: %v", err)
+	}
 
 	// Initialize RabbitMQ client
 	rabbitMQURL := os.Getenv("RABBITMQ_URL")
@@ -41,7 +52,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Start consuming location updates
+	// Start consuming location updates from RabbitMQ (jika masih digunakan)
 	go rmq.ConsumeLocationUpdates(ctx)
 
 	// Create Fiber app

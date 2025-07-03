@@ -16,7 +16,7 @@ type Vehicle struct {
 
 type VehicleLocation struct {
 	ID        uint      `json:"id" gorm:"primaryKey"`
-	VehicleID uint      `json:"vehicle_id"`
+	VehicleID uint64    `json:"vehicle_id"`
 	Latitude  float64   `json:"latitude"`
 	Longitude float64   `json:"longitude"`
 	Timestamp time.Time `json:"timestamp"`

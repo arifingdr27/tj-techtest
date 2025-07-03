@@ -6,6 +6,7 @@ import (
 	"tj-backend-test/app/models"
 )
 
+// unused again
 func IsInside(lat, lon float64, geofence models.Geofence) bool {
 	const earthRadius = 6371000 // meters
 

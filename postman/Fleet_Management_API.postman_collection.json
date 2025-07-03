@@ -1,193 +1,645 @@
 {
   "info": {
-    "_postman_id": "random-uuid",
-    "name": "Fleet Management API",
-    "description": "Collection untuk testing API Fleet Management System",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "_postman_id": "fleet-management-api-collection",
+    "name": "Fleet Management API - Sistem Manajemen Armada",
+    "description": "Koleksi lengkap untuk testing API Sistem Manajemen Armada dengan fitur pelacakan kendaraan real-time dan geofencing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "patch": 0
+    }
   },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    }
+  ],
   "item": [
     {
-      "name": "Vehicles",
+      "name": "Kendaraan (Vehicles)",
+      "description": "Endpoint untuk manajemen kendaraan dalam sistem armada",
       "item": [
         {
-          "name": "Get All Vehicles",
+          "name": "Daftar Semua Kendaraan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has vehicles array\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "http://localhost:3000/vehicles",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/vehicles",
+              "host": ["{{base_url}}"],
               "path": ["vehicles"]
-            }
+            },
+            "description": "Mengambil daftar semua kendaraan yang terdaftar dalam sistem"
           }
         },
         {
-          "name": "Create Vehicle",
+          "name": "Buat Kendaraan Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Vehicle created successfully\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('name');",
+                  "    ",
+                  "    // Save vehicle ID for other requests",
+                  "    pm.globals.set('vehicle_id', jsonData.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"name\": \"Bus 001\"\n}"
+              "raw": "{\n    \"name\": \"Bus TransJakarta 001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
-              "raw": "http://localhost:3000/vehicles",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/vehicles",
+              "host": ["{{base_url}}"],
               "path": ["vehicles"]
-            }
+            },
+            "description": "Membuat kendaraan baru dalam sistem dengan nama yang diberikan"
           }
         },
         {
-          "name": "Get Vehicle Last Location",
+          "name": "Detail Kendaraan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Vehicle details returned\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('name');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "http://localhost:3000/vehicles/:id/location",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/vehicles/:id",
+              "host": ["{{base_url}}"],
+              "path": ["vehicles", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{vehicle_id}}",
+                  "description": "ID kendaraan"
+                }
+              ]
+            },
+            "description": "Mengambil detail kendaraan berdasarkan ID"
+          }
+        },
+        {
+          "name": "Lokasi Terakhir Kendaraan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Location data returned\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    if (jsonData.data) {",
+                  "        pm.expect(jsonData.data).to.have.property('latitude');",
+                  "        pm.expect(jsonData.data).to.have.property('longitude');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehicles/:id/location",
+              "host": ["{{base_url}}"],
               "path": ["vehicles", ":id", "location"],
               "variable": [
                 {
                   "key": "id",
-                  "value": "1"
+                  "value": "{{vehicle_id}}",
+                  "description": "ID kendaraan"
                 }
               ]
-            }
+            },
+            "description": "Mengambil lokasi terakhir yang diketahui dari kendaraan"
           }
         },
         {
-          "name": "Get Vehicle Location History",
+          "name": "Riwayat Lokasi Kendaraan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Location history returned\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "http://localhost:3000/vehicles/:id/history?start=1715000000&end=1715009999",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/vehicles/:id/history?start={{start_timestamp}}&end={{end_timestamp}}",
+              "host": ["{{base_url}}"],
               "path": ["vehicles", ":id", "history"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "1"
-                }
-              ],
               "query": [
                 {
                   "key": "start",
-                  "value": "1715000000"
+                  "value": "{{start_timestamp}}",
+                  "description": "Timestamp mulai (Unix timestamp)"
                 },
                 {
                   "key": "end",
-                  "value": "1715009999"
+                  "value": "{{end_timestamp}}",
+                  "description": "Timestamp akhir (Unix timestamp)"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{vehicle_id}}",
+                  "description": "ID kendaraan"
                 }
               ]
-            }
+            },
+            "description": "Mengambil riwayat lokasi kendaraan dalam rentang waktu tertentu"
           }
         }
       ]
     },
     {
-      "name": "Geofences",
+      "name": "Geofence",
+      "description": "Endpoint untuk manajemen geofence (area geografis)",
       "item": [
         {
-          "name": "Get All Geofences",
+          "name": "Daftar Semua Geofence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has geofences array\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "http://localhost:3000/geofences",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/geofences",
+              "host": ["{{base_url}}"],
               "path": ["geofences"]
-            }
+            },
+            "description": "Mengambil daftar semua geofence yang terdaftar dalam sistem"
           }
         },
         {
-          "name": "Create Geofence",
+          "name": "Buat Geofence Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Geofence created successfully\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('name');",
+                  "    pm.expect(jsonData.data).to.have.property('latitude');",
+                  "    pm.expect(jsonData.data).to.have.property('longitude');",
+                  "    pm.expect(jsonData.data).to.have.property('radius');",
+                  "    ",
+                  "    // Save geofence ID for other requests",
+                  "    pm.globals.set('geofence_id', jsonData.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"name\": \"Terminal Pulogadung\",\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456,\n    \"radius\": 50\n}"
+              "raw": "{\n    \"name\": \"Terminal Pulogadung\",\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456,\n    \"radius\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
-              "raw": "http://localhost:3000/geofences",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/geofences",
+              "host": ["{{base_url}}"],
               "path": ["geofences"]
+            },
+            "description": "Membuat geofence baru dengan koordinat dan radius tertentu"
+          }
+        },
+        {
+          "name": "Detail Geofence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Geofence details returned\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('name');",
+                  "    pm.expect(jsonData.data).to.have.property('latitude');",
+                  "    pm.expect(jsonData.data).to.have.property('longitude');",
+                  "    pm.expect(jsonData.data).to.have.property('radius');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
             }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/geofences/:id",
+              "host": ["{{base_url}}"],
+              "path": ["geofences", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{geofence_id}}",
+                  "description": "ID geofence"
+                }
+              ]
+            },
+            "description": "Mengambil detail geofence berdasarkan ID"
           }
         },
         {
           "name": "Update Geofence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Geofence updated successfully\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('name');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"name\": \"Terminal Pulogadung Updated\",\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456,\n    \"radius\": 100\n}"
+              "raw": "{\n    \"name\": \"Terminal Pulogadung - Updated\",\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456,\n    \"radius\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
-              "raw": "http://localhost:3000/geofences/:id",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{base_url}}/geofences/:id",
+              "host": ["{{base_url}}"],
               "path": ["geofences", ":id"],
               "variable": [
                 {
                   "key": "id",
-                  "value": "1"
+                  "value": "{{geofence_id}}",
+                  "description": "ID geofence"
                 }
               ]
+            },
+            "description": "Memperbarui data geofence yang sudah ada"
+          }
+        },
+        {
+          "name": "Hapus Geofence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "",
+                  "pm.test(\"Geofence deleted successfully\", function () {",
+                  "    if (pm.response.code === 200) {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData).to.have.property('message');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/geofences/:id",
+              "host": ["{{base_url}}"],
+              "path": ["geofences", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{geofence_id}}",
+                  "description": "ID geofence"
+                }
+              ]
+            },
+            "description": "Menghapus geofence dari sistem"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contoh Data Testing",
+      "description": "Request dengan data contoh untuk testing",
+      "item": [
+        {
+          "name": "Buat Kendaraan - Bus Transjakarta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Bus Transjakarta Koridor 1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/vehicles",
+              "host": ["{{base_url}}"],
+              "path": ["vehicles"]
             }
           }
         },
         {
-          "name": "Delete Geofence",
+          "name": "Buat Kendaraan - Angkot",
           "request": {
-            "method": "DELETE",
-            "header": [],
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Angkot Jurusan Blok M - Kota\"\n}"
+            },
             "url": {
-              "raw": "http://localhost:3000/geofences/:id",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["geofences", ":id"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "1"
-                }
-              ]
+              "raw": "{{base_url}}/vehicles",
+              "host": ["{{base_url}}"],
+              "path": ["vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Buat Geofence - Monas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Area Monumen Nasional\",\n    \"latitude\": -6.1754,\n    \"longitude\": 106.8272,\n    \"radius\": 200\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/geofences",
+              "host": ["{{base_url}}"],
+              "path": ["geofences"]
+            }
+          }
+        },
+        {
+          "name": "Buat Geofence - Bandara Soekarno Hatta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Bandara Soekarno-Hatta\",\n    \"latitude\": -6.1256,\n    \"longitude\": 106.6559,\n    \"radius\": 500\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/geofences",
+              "host": ["{{base_url}}"],
+              "path": ["geofences"]
             }
           }
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Set default timestamps for testing",
+          "const now = Math.floor(Date.now() / 1000);",
+          "const oneHourAgo = now - 3600;",
+          "",
+          "pm.globals.set('start_timestamp', oneHourAgo);",
+          "pm.globals.set('end_timestamp', now);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test for all requests",
+          "pm.test(\"Response time is less than 5000ms\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "pm.test(\"Response has proper headers\", function () {",
+          "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+          "});"
+        ]
+      }
     }
   ]
 }

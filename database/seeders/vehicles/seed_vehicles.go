@@ -1,4 +1,4 @@
-package seeders
+package vehicles
 
 import (
 	"log"
@@ -15,6 +15,7 @@ func SeedVehicles() {
 
 	for _, v := range vehicles {
 		// Insert kendaraan
+		// result := config.DB.Create(&v)
 		result := config.DB.Create(&v)
 		if result.Error != nil {
 			log.Printf("Failed to seed vehicle: %v", result.Error)
@@ -24,19 +25,19 @@ func SeedVehicles() {
 		// Insert lokasi dummy untuk kendaraan ini
 		locations := []models.VehicleLocation{
 			{
-				VehicleID: v.ID,
+				VehicleID: uint64(v.ID),
 				Latitude:  -6.200000,
 				Longitude: 106.816666,
 				Timestamp: time.Now().Add(-24 * time.Hour),
 			},
 			{
-				VehicleID: v.ID,
+				VehicleID: uint64(v.ID),
 				Latitude:  -6.201000,
 				Longitude: 106.817666,
 				Timestamp: time.Now().Add(-12 * time.Hour),
 			},
 			{
-				VehicleID: v.ID,
+				VehicleID: uint64(v.ID),
 				Latitude:  -6.202000,
 				Longitude: 106.818666,
 				Timestamp: time.Now(),
